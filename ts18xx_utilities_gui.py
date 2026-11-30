@@ -77,6 +77,7 @@ class TflxProvTab(ttk.Frame):
         "write": "Start Provisioning (TFLX STASH Write)",
         "load": "Stash Load + Exit",
         "clear": "Stash Clear",
+        "reset_ec": "Reset EC (ts18xx_i2c reset_ec)",
     }
 
     def __init__(self, parent, saved, on_change):
@@ -87,6 +88,7 @@ class TflxProvTab(ttk.Frame):
         self.out_q = queue.Queue()
         self.captured = []
         self._cr_pending = False
+        self.i2c_cmd = None   # 由主程式指定:組合 ts18xx_i2c 指令的函式(給 Reset EC 用)
 
         def pick(key, default):
             v = saved.get(key)
@@ -163,7 +165,10 @@ class TflxProvTab(ttk.Frame):
         self.btn_clear = ttk.Button(f_btn, text="⌫ Stash Clear",
                                     command=lambda: self.run("clear"))
         self.btn_clear.pack(side="left")
-        self.action_btns = [self.btn_write, self.btn_load, self.btn_clear]
+        self.btn_reset = ttk.Button(f_btn, text="⟲ Reset EC",
+                                    command=lambda: self.run("reset_ec"))
+        self.btn_reset.pack(side="left", padx=(6, 0))
+        self.action_btns = [self.btn_write, self.btn_load, self.btn_clear, self.btn_reset]
 
         f_btn2 = ttk.Frame(self)
         f_btn2.pack(fill="x", padx=10, pady=(0, 4))
@@ -191,6 +196,9 @@ class TflxProvTab(ttk.Frame):
 
     # ---------- 指令組合 ----------
     def build_cmd(self, action):
+        if action == "reset_ec":
+            # 使用 I2C 分頁的 ts18xx_i2c 路徑與連線參數(Device / Index / Address / Speed)
+            return self.i2c_cmd(["reset_ec"]) if self.i2c_cmd else ["ts18xx_i2c", "reset_ec"]
         exe = self.vars["exe"].get().strip()
         base = [exe, "--iface_type", "spi", "-i", "0"]
         if action == "write":
@@ -218,7 +226,7 @@ class TflxProvTab(ttk.Frame):
             self.img_status.configure(text="✘ 找不到 ap_otp.bin", foreground="#c0392b")
 
         text = "\n\n".join(f"[{self.LABELS[a]}]\n{self.cmdline(a)}"
-                           for a in ("write", "load", "clear"))
+                           for a in ("write", "load", "clear", "reset_ec"))
         self.preview.configure(state="normal")
         self.preview.delete("1.0", "end")
         self.preview.insert("1.0", text)
@@ -226,7 +234,7 @@ class TflxProvTab(ttk.Frame):
 
     def _copy_cmd(self):
         self.clipboard_clear()
-        self.clipboard_append("\n".join(self.cmdline(a) for a in ("write", "load", "clear")))
+        self.clipboard_append("\n".join(self.cmdline(a) for a in ("write", "load", "clear", "reset_ec")))
         self.status.set("已複製指令")
 
     # ---------- 檔案選擇 ----------
@@ -257,7 +265,11 @@ class TflxProvTab(ttk.Frame):
     def run(self, action):
         if self.proc is not None:
             return
-        if not self.vars["exe"].get().strip():
+        if action == "reset_ec":
+            if not self.build_cmd(action)[0].strip():
+                messagebox.showwarning("缺少參數", "請先在 I2C 分頁填入 ts18xx_i2c 的路徑。")
+                return
+        elif not self.vars["exe"].get().strip():
             messagebox.showwarning("缺少參數", "請先填入 ts18xx_tflx_prov.exe 的路徑。")
             return
         if action == "write":
@@ -285,7 +297,8 @@ class TflxProvTab(ttk.Frame):
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0, env=_stream_env(), creationflags=flags)
         except FileNotFoundError:
-            self._append("找不到 ts18xx_tflx_prov.exe,請確認路徑。\n", "err")
+            self._append("找不到 ts18xx_i2c,請確認 I2C 分頁的路徑。\n" if action == "reset_ec"
+                         else "找不到 ts18xx_tflx_prov.exe,請確認路徑。\n", "err")
             self._set_running(False)
             self.status.set("失敗:找不到執行檔")
             return
@@ -336,6 +349,8 @@ class TflxProvTab(ttk.Frame):
             return False
         if re.search(r"\[ERROR|Traceback", text):
             return False
+        if action == "reset_ec":
+            return True
         if action == "write":
             return "bytes match" in text and "left provisioning mode" in text
         if action == "clear":
@@ -1265,11 +1280,13 @@ class I2cTab(ttk.Frame):
         self.log.tag_configure("info", foreground="#2471a3")
 
     # ---------- 指令組合 ----------
-    def build_cmd(self):
+    def build_cmd(self, sub=None):
+        """sub:子命令參數(例如 ["reset_ec"]);省略時用 Command 選單目前的選項。"""
         v = {k: x.get().strip() for k, x in self.vars.items()}
+        if sub is None:
+            sub = I2C_COMMANDS.get(v["command"], [])
         return ([v["exe"], "--device", v["device"], "--index", v["index"],
-                 "--address", v["address"], "--speed", v["speed"]]
-                + I2C_COMMANDS.get(v["command"], []))
+                 "--address", v["address"], "--speed", v["speed"]] + list(sub))
 
     def cmdline(self):
         return subprocess.list2cmdline(self.build_cmd())
@@ -1672,6 +1689,11 @@ class FlashGui(tk.Tk):
         self.nb.add(self.i2c, text="I2C")
         self.ftdi = FtdiFlashTab(self.nb, self._raw, self._save_settings)
         self.nb.add(self.ftdi, text="FTDI Flash")
+        self.tflx.i2c_cmd = self.i2c.build_cmd   # TFLX 分頁的 Reset EC 沿用 I2C 分頁的設定
+        self.i2c.vars["exe"].trace_add("write", lambda *_: self.tflx._update_preview())
+        for _k in ("device", "index", "address", "speed"):
+            self.i2c.vars[_k].trace_add("write", lambda *_: self.tflx._update_preview())
+        self.tflx._update_preview()
 
         for v in list(self.vars.values()) + list(self.sel.values()) + [self.verify, self.smart]:
             v.trace_add("write", lambda *_: (self._update_preview(), self._save_settings()))

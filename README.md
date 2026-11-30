@@ -49,6 +49,9 @@ ts18xx_ftdi_flash --target ext --flash_index 0 --speed 12 --spi_mode 0 --bus_wid
 | ⚡ Start Provisioning | 把 `ap_otp.bin` 寫入 TFLX STASH | `write --img_in <ap_otp.bin> --stash` |
 | ↻ Stash Load + Exit | 載入 stash 並離開 provisioning mode | `exit stash` |
 | ⌫ Stash Clear | 清除 stash | `cmd --stash_clear` |
+| ⟲ Reset EC | 重置 EC | `ts18xx_i2c --device MCP2221 --index 0 --address 0x11 --speed 100 reset_ec` |
+
+Reset EC 呼叫的是 `ts18xx_i2c`，路徑與 Device / Index / Address / Speed 都沿用 **I2C 分頁**的設定（預設值即上面的指令），要改請到 I2C 分頁修改。
 
 - 固定參數：`--iface_type spi -i 0`（FTDI SPI，channel 0）。
 - **Auto-exit timeout (s)**：對應 `write` 的 `--stash_timeout SECONDS`（只能搭配 `--stash`）。裝置下次進入 provisioning port 後，等待 init 指令的秒數；逾時沒收到就自動還原 stash 的 OTP 值並重置。填 `0`（預設）代表一直等待，**不加參數**；填 1–30 則加上 `--stash_timeout N`，例如：`write --img_in <ap_otp.bin> --stash --stash_timeout 3`。只影響 Start Provisioning。
