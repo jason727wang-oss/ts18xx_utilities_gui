@@ -98,6 +98,7 @@ class TflxProvTab(ttk.Frame):
             "exe": tk.StringVar(value=pick("tflx_exe", TFLX_DEFAULT_EXE)),
             "img": tk.StringVar(value=pick("tflx_img", TFLX_DEFAULT_IMG)),
             "stash_timeout": tk.StringVar(value=pick("tflx_stash_timeout", "0")),
+            "update_fw": tk.StringVar(value=pick("tflx_update_fw", "No") if pick("tflx_update_fw", "No") in ("Yes", "No") else "No"),
         }
         self._build_ui()
         for v in self.vars.values():
@@ -123,6 +124,15 @@ class TflxProvTab(ttk.Frame):
 
         self.img_status = ttk.Label(f, text="")
         self.img_status.grid(row=2, column=1, sticky="w", padx=6)
+
+        ttk.Label(f, text="更新 soteria_tag_img_48_quad_12mA.bin").grid(row=4, column=0, sticky="e", **pad)
+        fu = ttk.Frame(f)
+        fu.grid(row=4, column=1, columnspan=2, sticky="w", **pad)
+        ttk.Combobox(fu, textvariable=self.vars["update_fw"], values=("No", "Yes"),
+                     state="readonly", width=6).pack(side="left")
+        ttk.Label(fu, foreground="gray",
+                  text="工具詢問「是否更新韌體 [y/N]」時的回答:Yes = 一併更新,No = 不更新(只用於 Start Provisioning)").pack(
+            side="left", padx=8)
 
         ttk.Label(f, text="Auto-exit timeout (s)").grid(row=3, column=0, sticky="e", **pad)
         ft = ttk.Frame(f)
@@ -213,8 +223,11 @@ class TflxProvTab(ttk.Frame):
 
     def cmdline(self, action):
         line = subprocess.list2cmdline(self.build_cmd(action))
-        # 工具會詢問是否更新韌體 [y/N],GUI 會自動回答 n,命令列要用管線送入
-        return f'echo n | {line}' if action == "write" else line
+        # 工具會詢問是否更新韌體 [y/N],GUI 依「更新」選單自動回答,命令列要用管線送入
+        return f'echo {self._answer()} | {line}' if action == "write" else line
+
+    def _answer(self):
+        return "y" if self.vars["update_fw"].get() == "Yes" else "n"
 
     def _update_preview(self):
         img = self.vars["img"].get().strip()
@@ -309,9 +322,9 @@ class TflxProvTab(ttk.Frame):
             return
 
         if action == "write":
-            # 等同 "n" | ...:自動回答「是否更新韌體」的 [y/N] 提示
+            # 等同 "y" | ... 或 "n" | ...:自動回答「是否更新韌體」的 [y/N] 提示
             try:
-                self.proc.stdin.write(b"n\n")
+                self.proc.stdin.write(f"{self._answer()}\n".encode())
                 self.proc.stdin.close()
             except OSError:
                 pass
@@ -2178,6 +2191,7 @@ class FlashGui(tk.Tk):
             data["tflx_exe"] = tflx.vars["exe"].get()
             data["tflx_img"] = tflx.vars["img"].get()
             data["tflx_stash_timeout"] = tflx.vars["stash_timeout"].get()
+            data["tflx_update_fw"] = tflx.vars["update_fw"].get()
         spdm = getattr(self, "spdm", None)
         if spdm is not None:
             for k in ("exe", "iface", "port", "slot", "version", "pem_dir", "save_pem"):
