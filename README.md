@@ -6,14 +6,14 @@ TS18xx 開發板常用命令列工具的圖形介面（Tkinter）。把 `ts18xx_
 
 ## 功能
 
-程式有五個分頁：
+程式有六個分頁（所有工具與資料夾的路徑都集中在最後一個「Setting」分頁設定）：
 
 ### 1. SPI Flash 燒錄
 
 呼叫 `ts18xx_ftdi_flash`，把 `.bin` 映像檔燒錄到外部 SPI Flash。
 
 - 可勾選 `--flash_index`（0 / 1 / 2）× `--cs`（0 / 1），共 6 種組合，勾選的項目會**依序**燒錄。
-- 只需選擇 `spi_image` 資料夾，檔名依組合自動決定：`spi_image_port_{flash_index}_comp_{cs}.bin`。
+- 只需在 Setting 分頁選擇 `spi_image` 資料夾，檔名依組合自動決定：`spi_image_port_{flash_index}_comp_{cs}.bin`。
 - 每個組合旁會顯示該檔案是否存在（✔ 找到 / ✘ 找不到）。
 - 「全選」只會勾選資料夾內實際找得到檔案的項目。
 - 開始前會檢查：是否有勾選、是否已選資料夾、檔案是否齊全，缺少任何一項就不會開始。
@@ -51,7 +51,7 @@ ts18xx_ftdi_flash --target ext --flash_index 0 --speed 12 --spi_mode 0 --bus_wid
 | ⌫ Stash Clear | 清除 stash | `cmd --stash_clear` |
 | ⟲ Reset EC | 重置 EC | `ts18xx_i2c --device MCP2221 --index 0 --address 0x11 --speed 100 reset_ec` |
 
-Reset EC 呼叫的是 `ts18xx_i2c`，路徑與 Device / Index / Address / Speed 都沿用 **I2C 分頁**的設定（預設值即上面的指令），要改請到 I2C 分頁修改。
+Reset EC 呼叫的是 `ts18xx_i2c`，路徑（Setting 分頁）與 Device / Index / Address / Speed（I2C 分頁）都沿用 I2C 的設定（預設值即上面的指令），要改請到對應分頁修改。
 
 - 固定參數：`--iface_type spi -i 0`（FTDI SPI，channel 0）。
 - **Auto-exit timeout (s)**：對應 `write` 的 `--stash_timeout SECONDS`（只能搭配 `--stash`）。裝置下次進入 provisioning port 後，等待 init 指令的秒數；逾時沒收到就自動還原 stash 的 OTP 值並重置。填 `0`（預設）代表一直等待，**不加參數**；填 1–30 則加上 `--stash_timeout N`，例如：`write --img_in <ap_otp.bin> --stash --stash_timeout 3`。只影響 Start Provisioning。
@@ -72,7 +72,7 @@ Reset EC 呼叫的是 `ts18xx_i2c`，路徑與 Device / Index / Address / Speed 
 | Cert Chain Slot（0–7） | `--slot_index` | 0 |
 | SPDM Version（1.1 / 1.4） | `--spdm_version` | 1.4 |
 
-- `ts18xx_spdm.exe` 路徑欄位預設為 `ts18xx_spdm.exe`（在 PATH 內可直接使用），也可用「選擇…」指定。
+- `ts18xx_spdm.exe` 的路徑在 **Setting 分頁**設定（預設 `ts18xx_spdm.exe`，在 PATH 內可直接使用）。
 - 「對應的指令」區塊會即時顯示實際要執行的指令。
 - 選到 **I2C** 時，輸出視窗會提示「需使用 Aardvark I2C Port」；切換成 SPI 或 I3C 時，這些提示會被清除。
 - 「Enable Secure Session」尚未支援（還不確定對應的命令列參數）。
@@ -96,7 +96,7 @@ Reset EC 呼叫的是 `ts18xx_i2c`，路徑與 Device / Index / Address / Speed 
 **憑證存成 .pem**
 
 - 勾選「解析時將憑證存成 cert0.pem、cert1.pem …」（預設勾選），解析時會把憑證鏈裡的每張憑證存成 PEM（`-----BEGIN CERTIFICATE-----` 開頭的文字格式）。
-- 存檔資料夾預設與 `ts18xx_utilities_gui.py` 在同一個資料夾，可在「憑證輸出資料夾」欄位更改。
+- 存檔資料夾預設與 `ts18xx_utilities_gui.py` 在同一個資料夾，可在 **Setting 分頁**的「憑證輸出資料夾」更改。
 - 檔名為 `cert0.pem`、`cert1.pem` …，依憑證鏈順序命名（cert0 為根憑證）。**同一資料夾內每次執行都會覆蓋同名檔案**。
 - 存檔結果會列在「解析結果」最下方的「憑證檔案 (.pem)」。
 - `.gitignore` 已排除 `*.pem` 與 `*.der`，避免誤 commit。
@@ -120,7 +120,7 @@ I2C Status 實際執行的指令（Get Serial No. 只是把結尾換成 `get_sn`
 ts18xx_i2c --device MCP2221 --index 0 --address 0x11 --speed 100 i2c_status
 ```
 
-- `ts18xx_i2c` 路徑欄位預設為 `ts18xx_i2c`（在 PATH 內可直接使用），也可用「選擇…」指定。
+- `ts18xx_i2c` 的路徑在 **Setting 分頁**設定（預設 `ts18xx_i2c`，在 PATH 內可直接使用）。
 - 成功與否看結束碼為 0，且輸出沒有 `[ERROR]` 或 `Traceback`。
 
 ### 5. FTDI Flash
@@ -144,6 +144,20 @@ ts18xx_ftdi_flash --target ap --ap_index 0 --speed 12 --spi_mode 0 --bus_width s
 - Read 的 Output File 參數名稱尚未提供，目前沒有支援。
 - Sector Address 輸入 8 位以內的十六進位數字（不含 `0x`），會轉成 `--sector 0x12` 的形式；輸入 `All`（不分大小寫）才會整顆 chip erase，並先跳出確認視窗；**留空不會執行**。
 - Address 輸入 8 位以內的十六進位數字（不含 `0x`），會補成 `0x%08X`；Data 需為偶數位十六進位。
+
+### 6. Setting
+
+集中設定所有路徑，其他分頁不再有路徑欄位。每一列都有「選擇…」按鈕，右側會即時顯示 ✔ 找到 / ✘ 找不到（只寫程式名稱時會到 PATH 內尋找）。
+
+| 群組 | 路徑 |
+| --- | --- |
+| SPI Flash 燒錄 | `ts18xx_ftdi_flash`、`spi_image` 資料夾 |
+| TFLX Provisioning | `ts18xx_tflx_prov.exe`、`ap_otp.bin` |
+| SPDM Log Paser | `ts18xx_spdm.exe`、憑證輸出資料夾 |
+| I2C | `ts18xx_i2c` |
+| FTDI Flash | `ts18xx_ftdi_flash`（與 SPI Flash 燒錄分頁各自獨立設定） |
+
+設定檔的格式沒有改變，原本記住的路徑會直接沿用。
 
 ### 共通功能
 
@@ -197,7 +211,7 @@ python ts18xx_utilities_gui.py
 
 ## 預設路徑
 
-TFLX Provisioning 分頁的預設路徑寫在 `ts18xx_utilities_gui.py` 開頭的 `TFLX_DEFAULT_EXE` 與 `TFLX_DEFAULT_IMG`，是作者電腦上的路徑。換電腦或換使用者時，請在 GUI 內用「選擇…」重新指定（會自動記住），或直接修改這兩個常數。
+TFLX Provisioning 分頁的預設路徑寫在 `ts18xx_utilities_gui.py` 開頭的 `TFLX_DEFAULT_EXE` 與 `TFLX_DEFAULT_IMG`，是作者電腦上的路徑。換電腦或換使用者時，請在 Setting 分頁重新指定（會自動記住），或直接修改這兩個常數。
 
 ## 檔案說明
 

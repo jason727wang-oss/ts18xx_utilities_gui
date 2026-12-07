@@ -5,6 +5,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -110,18 +111,12 @@ class TflxProvTab(ttk.Frame):
     def _build_ui(self):
         pad = {"padx": 6, "pady": 5}
 
-        f = ttk.LabelFrame(self, text="路徑")
+        f = ttk.LabelFrame(self, text="選項")
         f.pack(fill="x", padx=10, pady=(10, 4))
         f.columnconfigure(1, weight=1)
 
-        ttk.Label(f, text="ts18xx_tflx_prov.exe").grid(row=0, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["exe"]).grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_exe).grid(row=0, column=2, **pad)
-
-        ttk.Label(f, text="ap_otp.bin").grid(row=1, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["img"]).grid(row=1, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_img).grid(row=1, column=2, **pad)
-
+        # ts18xx_tflx_prov.exe 與 ap_otp.bin 的路徑改到 Setting 分頁設定
+        ttk.Label(f, text="ap_otp.bin").grid(row=2, column=0, sticky="e", **pad)
         self.img_status = ttk.Label(f, text="")
         self.img_status.grid(row=2, column=1, sticky="w", padx=6)
 
@@ -847,19 +842,11 @@ class SpdmLogTab(ttk.Frame):
     def _build_ui(self):
         pad = {"padx": 6, "pady": 5}
 
-        f = ttk.LabelFrame(self, text="路徑")
+        # ts18xx_spdm.exe 與憑證輸出資料夾的路徑改到 Setting 分頁設定
+        f = ttk.LabelFrame(self, text="憑證輸出")
         f.pack(fill="x", padx=10, pady=(10, 4))
-        f.columnconfigure(1, weight=1)
-
-        ttk.Label(f, text="ts18xx_spdm.exe").grid(row=0, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["exe"]).grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_exe).grid(row=0, column=2, **pad)
-
-        ttk.Label(f, text="憑證輸出資料夾").grid(row=1, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["pem_dir"]).grid(row=1, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_pem_dir).grid(row=1, column=2, **pad)
-        ttk.Checkbutton(f, text="解析時將憑證存成 cert0.pem、cert1.pem …",
-                        variable=self.vars["save_pem"]).grid(row=2, column=1, sticky="w", **pad)
+        ttk.Checkbutton(f, text="解析時將憑證存成 cert0.pem、cert1.pem …(資料夾請到 Setting 分頁設定)",
+                        variable=self.vars["save_pem"]).grid(row=0, column=0, sticky="w", **pad)
 
         # 選項
         f_opt = ttk.LabelFrame(self, text="選項")
@@ -1228,15 +1215,9 @@ class I2cTab(ttk.Frame):
     def _build_ui(self):
         pad = {"padx": 6, "pady": 5}
 
-        f = ttk.LabelFrame(self, text="路徑")
-        f.pack(fill="x", padx=10, pady=(10, 4))
-        f.columnconfigure(1, weight=1)
-        ttk.Label(f, text="ts18xx_i2c").grid(row=0, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["exe"]).grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_exe).grid(row=0, column=2, **pad)
-
+        # ts18xx_i2c 的路徑改到 Setting 分頁設定
         fp = ttk.LabelFrame(self, text="連線參數")
-        fp.pack(fill="x", padx=10, pady=4)
+        fp.pack(fill="x", padx=10, pady=(10, 4))
         ttk.Label(fp, text="Device --device").grid(row=0, column=0, sticky="w", padx=(10, 6), pady=(6, 0))
         ttk.Label(fp, text="Index --index").grid(row=0, column=1, sticky="w", padx=6, pady=(6, 0))
         ttk.Label(fp, text="Address --address").grid(row=0, column=2, sticky="w", padx=6, pady=(6, 0))
@@ -1548,15 +1529,9 @@ class FtdiFlashTab(I2cTab):
     def _build_ui(self):
         pad = {"padx": 6, "pady": 5}
 
-        f = ttk.LabelFrame(self, text="路徑")
-        f.pack(fill="x", padx=10, pady=(10, 4))
-        f.columnconfigure(1, weight=1)
-        ttk.Label(f, text="ts18xx_ftdi_flash").grid(row=0, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["exe"]).grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_exe).grid(row=0, column=2, **pad)
-
+        # ts18xx_ftdi_flash 的路徑改到 Setting 分頁設定
         fp = ttk.LabelFrame(self, text="Connection")
-        fp.pack(fill="x", padx=10, pady=4)
+        fp.pack(fill="x", padx=10, pady=(10, 4))
         cols = (("Target", "target", FTDI_TARGETS), ("AP Index", "index", FTDI_INDEXES),
                 ("SPI Speed (MHz)", "speed", FLASH_SPEEDS), ("SPI Mode", "mode", FTDI_SPI_MODES),
                 ("Bus Width", "bus_width", FLASH_BUS_WIDTHS))
@@ -1695,6 +1670,58 @@ class FtdiFlashTab(I2cTab):
         I2cTab.run(self)
 
 
+class SettingTab(ttk.Frame):
+    """所有工具與資料夾的路徑集中在這裡設定。欄位直接綁定各分頁原本的變數,所以設定檔格式不變。"""
+
+    def __init__(self, parent, groups):
+        """groups:[(群組標題, [(標籤, StringVar, "file" | "dir", 對話框標題, filetypes), ...]), ...]"""
+        super().__init__(parent)
+        self._checks = []
+        pad = {"padx": 6, "pady": 5}
+        exe_types = [("可執行檔", "*.exe *.bat *.cmd"), ("所有檔案", "*.*")]
+        for title, rows in groups:
+            f = ttk.LabelFrame(self, text=title)
+            f.pack(fill="x", padx=10, pady=(10, 2))
+            f.columnconfigure(1, weight=1)
+            for r, (label, var, kind, dlg, types) in enumerate(rows):
+                ttk.Label(f, text=label).grid(row=r, column=0, sticky="e", **pad)
+                ttk.Entry(f, textvariable=var).grid(row=r, column=1, sticky="ew", **pad)
+                ttk.Button(f, text="選擇…", command=lambda v=var, k=kind, d=dlg, t=types:
+                           self._browse(v, k, d, t or exe_types)).grid(row=r, column=2, **pad)
+                st = ttk.Label(f, text="", width=10)
+                st.grid(row=r, column=3, sticky="w", padx=(0, 8))
+                var.trace_add("write", lambda *_: self.refresh())
+                self._checks.append((var, kind, st))
+        ttk.Label(self, foreground="gray",
+                  text="路徑會自動儲存。只寫程式名稱(例如 ts18xx_i2c)時,會到 PATH 內尋找。").pack(
+            anchor="w", padx=14, pady=(8, 0))
+        self.refresh()
+
+    @staticmethod
+    def _browse(var, kind, title, types):
+        cur = var.get().strip()
+        if kind == "dir":
+            init = cur if cur and os.path.isdir(cur) else None
+            p = filedialog.askdirectory(title=title, initialdir=init)
+        else:
+            init = os.path.dirname(cur) if cur and os.path.isdir(os.path.dirname(cur)) else None
+            p = filedialog.askopenfilename(title=title, initialdir=init, filetypes=types)
+        if p:
+            var.set(os.path.normpath(p))
+
+    def refresh(self):
+        for var, kind, st in self._checks:
+            v = var.get().strip()
+            if not v:
+                st.configure(text="", foreground="gray")
+                continue
+            if kind == "dir":
+                ok = os.path.isdir(v)
+            else:
+                ok = os.path.isfile(v) or (os.path.dirname(v) == "" and shutil.which(v) is not None)
+            st.configure(text="✔ 找到" if ok else "✘ 找不到", foreground="#1e8449" if ok else "#c0392b")
+
+
 def _fmt_secs(sec):
     """秒數轉成易讀格式:12.3 s 或 1 min 05.2 s"""
     if sec < 60:
@@ -1755,6 +1782,24 @@ class FlashGui(tk.Tk):
         for _k in ("device", "index", "address", "speed"):
             self.i2c.vars[_k].trace_add("write", lambda *_: self.tflx._update_preview())
         self.tflx._update_preview()
+        bin_types = [("OTP binary", "*.bin"), ("所有檔案", "*.*")]
+        self.setting = SettingTab(self.nb, [
+            ("SPI Flash 燒錄", [
+                ("ts18xx_ftdi_flash", self.vars["exe"], "file", "選擇 ts18xx_ftdi_flash", None),
+                ("spi_image 資料夾", self.vars["bin_dir"], "dir",
+                 "選擇 spi_image_port_x_comp_x.bin 所在資料夾", None)]),
+            ("TFLX Provisioning", [
+                ("ts18xx_tflx_prov.exe", self.tflx.vars["exe"], "file", "選擇 ts18xx_tflx_prov.exe", None),
+                ("ap_otp.bin", self.tflx.vars["img"], "file", "選擇 ap_otp.bin", bin_types)]),
+            ("SPDM Log Paser", [
+                ("ts18xx_spdm.exe", self.spdm.vars["exe"], "file", "選擇 ts18xx_spdm.exe", None),
+                ("憑證輸出資料夾", self.spdm.vars["pem_dir"], "dir", "選擇憑證(.pem)輸出資料夾", None)]),
+            ("I2C", [
+                ("ts18xx_i2c", self.i2c.vars["exe"], "file", "選擇 ts18xx_i2c", None)]),
+            ("FTDI Flash", [
+                ("ts18xx_ftdi_flash", self.ftdi.vars["exe"], "file", "選擇 ts18xx_ftdi_flash", None)]),
+        ])
+        self.nb.add(self.setting, text="Setting")
 
         for v in list(self.vars.values()) + list(self.sel.values()) + [self.verify, self.smart]:
             v.trace_add("write", lambda *_: (self._update_preview(), self._save_settings()))
@@ -1766,21 +1811,10 @@ class FlashGui(tk.Tk):
     def _build_ui(self, root):
         pad = {"padx": 6, "pady": 5}
 
-        f = ttk.LabelFrame(root, text="路徑")
-        f.pack(fill="x", padx=10, pady=(10, 4))
-        f.columnconfigure(1, weight=1)
-
-        ttk.Label(f, text="ts18xx_ftdi_flash").grid(row=0, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["exe"]).grid(row=0, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_exe).grid(row=0, column=2, **pad)
-
-        ttk.Label(f, text="spi_image 資料夾").grid(row=1, column=0, sticky="e", **pad)
-        ttk.Entry(f, textvariable=self.vars["bin_dir"]).grid(row=1, column=1, sticky="ew", **pad)
-        ttk.Button(f, text="選擇…", command=self._browse_bin_dir).grid(row=1, column=2, **pad)
-
+        # ts18xx_ftdi_flash 與 spi_image 資料夾的路徑改到 Setting 分頁設定
         # 六個 Checkbutton
         f_sel = ttk.LabelFrame(root, text="要燒錄的項目(勾選的會依序燒錄)")
-        f_sel.pack(fill="x", padx=10, pady=4)
+        f_sel.pack(fill="x", padx=10, pady=(10, 4))
         f_sel.columnconfigure(1, weight=1, uniform="cs")
         f_sel.columnconfigure(2, weight=1, uniform="cs")
         self.chks = []
