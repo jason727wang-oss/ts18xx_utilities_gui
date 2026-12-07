@@ -1352,6 +1352,7 @@ class I2cTab(ttk.Frame):
 
         self.cmd_name = v["command"]
         self.pending = self.build_cmds()
+        self.any_fail = False
         self._append(f"\n===== {self.cmd_name} =====\n", "info")
         self._set_running(True)
         self._start_next_cmd()
@@ -1415,16 +1416,22 @@ class I2cTab(ttk.Frame):
         self._end_stream_line()
         text = "".join(self.captured)
         ok = self._judge(code, text)
-        if ok and self.pending:
-            # 還有下一條指令(例如 cs 0 完成後接著 cs 1)
-            self._append("[完成] 接著執行下一條\n", "ok")
+        if not ok:
+            self.any_fail = True
+        if self.pending:
+            # 還有下一條指令(例如 cs 0 結束後接著 cs 1):不論這一條成功或失敗都會繼續執行
+            if ok:
+                self._append("[完成] 接著執行下一條\n", "ok")
+            else:
+                self._append(f"[失敗] {self.cmd_name}(結束碼 {code}),仍繼續執行下一條\n", "err")
             self._start_next_cmd()
             return
-        if ok:
+        if not self.any_fail:
             self._append(f"[完成] {self.cmd_name}\n", "ok")
             self.status.set(f"完成:{self.cmd_name}")
         else:
-            self._append(f"[失敗] {self.cmd_name}(結束碼 {code})\n", "err")
+            self._append(f"[失敗] {self.cmd_name}(結束碼 {code}),有指令失敗,請看上方輸出\n"
+                         if not ok else f"[完成] 最後一條成功,但前面有指令失敗,請看上方輸出\n", "err")
             self.status.set(f"失敗:{self.cmd_name}")
         self._set_running(False)
 
@@ -1508,6 +1515,7 @@ class FtdiFlashTab(I2cTab):
         self.cmd_name = None
         self.captured = []
         self.pending = []
+        self.any_fail = False
         self.out_q = queue.Queue()
         self._cr_pending = False
 
