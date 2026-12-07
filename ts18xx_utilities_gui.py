@@ -1301,8 +1301,12 @@ class I2cTab(ttk.Frame):
         return ([v["exe"], "--device", v["device"], "--index", v["index"],
                  "--address", v["address"], "--speed", v["speed"]] + list(sub))
 
+    def build_cmds(self):
+        """這次要依序執行的指令清單(一般只有一條;FTDI Flash 選 both 時是 cs 0 再 cs 1)。"""
+        return [self.build_cmd()]
+
     def cmdline(self):
-        return subprocess.list2cmdline(self.build_cmd())
+        return "\n".join(subprocess.list2cmdline(c) for c in self.build_cmds())
 
     def _validate(self, v):
         if not v["device"] or not v["address"] or not v["index"].isdigit() or not v["speed"].isdigit():
@@ -1347,16 +1351,22 @@ class I2cTab(ttk.Frame):
             return
 
         self.cmd_name = v["command"]
+        self.pending = self.build_cmds()
         self._append(f"\n===== {self.cmd_name} =====\n", "info")
-        self._append(f"> {self.cmdline()}\n", "info")
-        self.status.set(f"執行中:{self.cmd_name}")
         self._set_running(True)
+        self._start_next_cmd()
+
+    def _start_next_cmd(self):
+        """啟動 pending 裡的下一條指令。"""
+        cmd = self.pending.pop(0)
+        self._append(f"> {subprocess.list2cmdline(cmd)}\n", "info")
+        self.status.set(f"執行中:{self.cmd_name}")
         self.captured = []
 
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         try:
             self.proc = subprocess.Popen(
-                self.build_cmd(), stdin=subprocess.DEVNULL,
+                cmd, stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 bufsize=0, env=_stream_env(), creationflags=flags)
         except FileNotFoundError:
@@ -1401,6 +1411,11 @@ class I2cTab(ttk.Frame):
         self._end_stream_line()
         text = "".join(self.captured)
         ok = (code == 0) and not re.search(r"\[ERROR|Traceback", text)
+        if ok and self.pending:
+            # 還有下一條指令(例如 cs 0 完成後接著 cs 1)
+            self._append("[完成] 接著執行下一條\n", "ok")
+            self._start_next_cmd()
+            return
         if ok:
             self._append(f"[完成] {self.cmd_name}\n", "ok")
             self.status.set(f"完成:{self.cmd_name}")
@@ -1410,11 +1425,13 @@ class I2cTab(ttk.Frame):
         self._set_running(False)
 
     def stop(self):
+        self.pending = []
         if self.proc is not None:
             self.proc.terminate()
             self._append("[已要求停止]\n", "err")
 
     def terminate(self):
+        self.pending = []
         if self.proc is not None:
             self.proc.terminate()
 
@@ -1486,6 +1503,7 @@ class FtdiFlashTab(I2cTab):
         self.proc = None
         self.cmd_name = None
         self.captured = []
+        self.pending = []
         self.out_q = queue.Queue()
         self._cr_pending = False
 
@@ -1579,8 +1597,18 @@ class FtdiFlashTab(I2cTab):
 
         self._build_run_ui()
 
-    def build_cmd(self):
+    def build_cmds(self):
+        """Chip Select 選 both 時,依序執行 --cs 0、再 --cs 1。"""
         v = {k: x.get().strip() for k, x in self.vars.items()}
+        params = FTDI_COMMANDS.get(v["command"], ("", None, ()))[2]
+        if "cs" in params and v["cs"] == "both":
+            return [self.build_cmd("0"), self.build_cmd("1")]
+        return [self.build_cmd()]
+
+    def build_cmd(self, cs=None):
+        v = {k: x.get().strip() for k, x in self.vars.items()}
+        if cs is not None:
+            v["cs"] = cs
         _d, sub, params = FTDI_COMMANDS.get(v["command"], ("", None, ()))
         # ap 用 --ap_index,ext 用 --flash_index(與 SPI Flash 燒錄分頁一致)
         idx_flag = "--ap_index" if v["target"] == "ap" else "--flash_index"
@@ -1588,7 +1616,7 @@ class FtdiFlashTab(I2cTab):
                "--speed", v["speed"], "--spi_mode", v["mode"],
                "--bus_width", v["bus_width"]] + (sub or [])
         if "cs" in params:
-            cmd += ["--cs", "all" if v["cs"] == "both" else v["cs"]]
+            cmd += ["--cs", v["cs"]]
         if "address" in params:
             try:
                 addr = "0x%08X" % int(v["address"] or "0", 16)
@@ -1642,7 +1670,7 @@ class FtdiFlashTab(I2cTab):
         v = {k: x.get().strip() for k, x in self.vars.items()}
         if (v["command"] == "Erase" and v["sector"].lower() == "all"
                 and not messagebox.askyesno("確認整顆 Erase",
-                                            f"即將對 chip select {v['cs']} 執行整顆 chip erase,資料會全部清除。\n\n確定要執行嗎?")):
+                                            f"即將對 chip select {'0 與 1(依序)' if v['cs'] == 'both' else v['cs']} 執行整顆 chip erase,資料會全部清除。\n\n確定要執行嗎?")):
             return
         I2cTab.run(self)
 

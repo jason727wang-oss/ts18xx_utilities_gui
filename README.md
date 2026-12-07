@@ -139,7 +139,7 @@ ts18xx_ftdi_flash --target ap --ap_index 0 --speed 12 --spi_mode 0 --bus_width s
 | Program / Detect / Regs | — | 指令尚未提供，按鈕停用 |
 | Scan / Set QE | `scan` / `set_qe --cs all` | 暫時停用（按鈕反白不可選） |
 
-- Chip Select 的 `both` 會轉成 `--cs all`（推測，與 set_qe 的寫法一致）。
+- Chip Select 選 `both` 時，會依序執行兩次：先 `--cs 0`，成功後再 `--cs 1`（不使用 `--cs all`）；第一條失敗就不會執行第二條。預覽會同時列出兩條指令。
 - Target 為 `ap` 時使用 `--ap_index`，為 `ext` 時改用 `--flash_index`（與 SPI Flash 燒錄分頁一致，推測）。
 - Read 的 Output File 參數名稱尚未提供，目前沒有支援。
 - Sector Address 輸入 8 位以內的十六進位數字（不含 `0x`），會轉成 `--sector 0x12` 的形式；輸入 `All`（不分大小寫）才會整顆 chip erase，並先跳出確認視窗；**留空不會執行**。
