@@ -1406,11 +1406,15 @@ class I2cTab(ttk.Frame):
             pass
         self.after(100, self._poll_output)
 
+    def _judge(self, code, text):
+        """成功與否:結束碼 0,且輸出沒有 [ERROR] / Traceback。"""
+        return code == 0 and not re.search(r"\[ERROR|Traceback", text)
+
     def _finish(self, code):
         self.proc = None
         self._end_stream_line()
         text = "".join(self.captured)
-        ok = (code == 0) and not re.search(r"\[ERROR|Traceback", text)
+        ok = self._judge(code, text)
         if ok and self.pending:
             # 還有下一條指令(例如 cs 0 完成後接著 cs 1)
             self._append("[完成] 接著執行下一條\n", "ok")
@@ -1634,6 +1638,14 @@ class FtdiFlashTab(I2cTab):
                 sec = "0x" + v["sector"]
             cmd += ["--sector", sec]
         return cmd
+
+    def _judge(self, code, text):
+        """這個工具失敗時結束碼常為 0,所以也看輸出文字:
+        [ERROR] / [WARNING] / [CRITICAL] / Traceback / Auto-detect failed / no supported flash / failed。"""
+        if code != 0:
+            return False
+        return not (DETECT_FAIL_RE.search(text)
+                    or re.search(r"\[(ERROR|WARNING|CRITICAL)|Traceback|\bfail(ed|ure)?\b", text, re.I))
 
     def _validate(self, v):
         _d, sub, params = FTDI_COMMANDS.get(v["command"], ("", None, ()))
