@@ -1471,6 +1471,7 @@ FTDI_TARGETS = ("ap", "ext")
 FTDI_INDEXES = ("0", "1", "2")
 FTDI_SPI_MODES = ("0", "1", "2", "3")
 FTDI_CS = ("0", "1", "both")      # both:依序執行 --cs 0、再 --cs 1
+FTDI_CS_BOTH_CMDS = ("Read",)     # 只有這些 Command 提供 both 選項,其餘只有 0、1
 # Command 按鈕:名稱 -> (說明, 子命令參數(None 表示指令尚未提供), 會用到的 Parameters)
 FTDI_COMMANDS = {
     "Program": ("Program a .bin image into the flash.", None, ()),
@@ -1650,6 +1651,12 @@ class FtdiFlashTab(I2cTab):
         cmd = FTDI_COMMANDS.get(self.vars["command"].get())
         self.cmd_desc.configure(text=cmd[0] if cmd else "")
         used = cmd[2] if cmd else ()
+        # Chip Select:both 只在 Read 提供;切到其他 Command 時若原本選 both,改回 0
+        allow_both = self.vars["command"].get() in FTDI_CS_BOTH_CMDS
+        cs_vals = FTDI_CS if allow_both else tuple(c for c in FTDI_CS if c != "both")
+        self.param_widgets["cs"].configure(values=cs_vals)
+        if self.vars["cs"].get() not in cs_vals:
+            self.vars["cs"].set(cs_vals[0])
         for key, w in self.param_widgets.items():
             w.configure(state=("readonly" if key == "cs" else "normal") if key in used else "disabled")
         I2cTab._update_preview(self)
