@@ -1558,8 +1558,11 @@ class FtdiFlashTab(I2cTab):
             if name in sel_colors:
                 m["foreground"] = [("disabled", "gray"), ("selected", sel_colors[name])]
             st.map(sty, **m)
+            # 寬度依「加大後的粗體字」預留,選中時字才不會被截掉(width 的單位是預設字型的 "0" 寬度)
+            base_font = tkfont.nametofont("TkDefaultFont")
+            w_chars = max(6, -(-self._sel_font.measure(name) // base_font.measure("0")) + 2)
             ttk.Radiobutton(row, text=name, value=name, variable=self.vars["command"],
-                            style=sty, state="normal" if sub else "disabled"
+                            style=sty, width=w_chars, state="normal" if sub else "disabled"
                             ).pack(side="left", padx=(0, 6))
         self.cmd_desc = ttk.Label(fc, foreground="gray")
         self.cmd_desc.pack(anchor="w", padx=10, pady=(0, 6))
