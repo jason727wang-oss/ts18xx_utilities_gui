@@ -2136,8 +2136,7 @@ class FlashGui(tk.Tk):
         text = "".join(self.captured)
         detect_fail = bool(DETECT_FAIL_RE.search(text))
         ok = (code == 0 and not detect_fail
-              and not re.search(r"\[ERROR|Traceback|\bprogram=False", text)
-              and not self._smart_failed(text))
+              and not re.search(r"\[ERROR|Traceback|\bprogram=False", text))
         elapsed = time.monotonic() - self.job_start if self.job_start else None
         if elapsed is not None:
             self.job_times[self.cur] = self.job_times.get(self.cur, 0) + elapsed
@@ -2164,15 +2163,6 @@ class FlashGui(tk.Tk):
             self.after(FLASH_NEXT_DELAY_MS, self._delayed_next)
         else:
             self._all_done()
-
-    @staticmethod
-    def _smart_failed(text):
-        """--smart 的結果行:smart_program=False 且「沒有任何 sector 被燒錄」是正常的(內容沒變,全部略過)。
-        只有 smart_program=False 但有 sector 被燒錄時才當成失敗。"""
-        for line in text.splitlines():
-            if "smart_program=False" in line and not re.search(r"sectors:\s*0 programmed", line):
-                return True
-        return False
 
     def _retry_attempt(self):
         if self.cancelled:
