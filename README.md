@@ -139,6 +139,7 @@ ts18xx_ftdi_flash --target ap --ap_index 0 --speed 12 --spi_mode 0 --bus_width s
 | Program / Detect / Regs | — | 指令尚未提供，按鈕停用 |
 | Scan / Set QE | `scan` / `set_qe --cs all` | 暫時停用（按鈕反白不可選） |
 
+- Command 按鈕被選中時字體會加大加粗；Erase 為紅色、Read 為綠色、Write 為藍色。
 - Chip Select 的 `both` 選項**只在 Read 提供**；Erase、Write 只有 `0`、`1`（從 Read 切到其他 Command 時，若原本選 `both` 會自動改回 `0`）。選 `both` 時，會依序執行兩次：先 `--cs 0`，再 `--cs 1`（不使用 `--cs all`）；第一條即使失敗，第二條仍會執行，最後只要有任何一條失敗就標示為失敗。預覽會同時列出兩條指令。
 - Target 為 `ap` 時使用 `--ap_index`，為 `ext` 時改用 `--flash_index`（與 SPI Flash 燒錄分頁一致，推測）。
 - Read 的 Output File 參數名稱尚未提供，目前沒有支援。

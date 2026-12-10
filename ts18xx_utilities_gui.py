@@ -12,6 +12,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
+from tkinter import font as tkfont
 from pathlib import Path
 
 #1.0.4
@@ -1546,9 +1547,19 @@ class FtdiFlashTab(I2cTab):
         fc.pack(fill="x", padx=10, pady=4)
         row = ttk.Frame(fc)
         row.pack(fill="x", padx=8, pady=(6, 2))
-        for name, (_d, sub, _cs) in FTDI_COMMANDS.items():
+        # 選中的 Command:字體加大加粗;Erase 紅、Read 綠、Write 藍,其餘維持預設顏色
+        st = ttk.Style()
+        self._sel_font = tkfont.nametofont("TkDefaultFont").copy()
+        self._sel_font.configure(size=abs(self._sel_font.cget("size")) + 3, weight="bold")
+        sel_colors = {"Erase": "#d32f2f", "Read": "#1e8449", "Write": "#1565c0"}
+        for i, (name, (_d, sub, _cs)) in enumerate(FTDI_COMMANDS.items()):
+            sty = f"FtdiCmd{i}.Toolbutton"
+            m = {"font": [("selected", self._sel_font)]}
+            if name in sel_colors:
+                m["foreground"] = [("disabled", "gray"), ("selected", sel_colors[name])]
+            st.map(sty, **m)
             ttk.Radiobutton(row, text=name, value=name, variable=self.vars["command"],
-                            style="Toolbutton", state="normal" if sub else "disabled"
+                            style=sty, state="normal" if sub else "disabled"
                             ).pack(side="left", padx=(0, 6))
         self.cmd_desc = ttk.Label(fc, foreground="gray")
         self.cmd_desc.pack(anchor="w", padx=10, pady=(0, 6))
